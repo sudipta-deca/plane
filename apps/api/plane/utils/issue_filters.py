@@ -62,7 +62,7 @@ def date_filter(issue_filter, date_term, queries):
             if len(date_query) >= 2:
                 match = pattern.match(date_query[0])
                 if match:
-                    if len(date_query) == 3:
+                    if len(date_query) >= 2:
                         digit, term = date_query[0].split("_")
                         string_date_filter(
                             issue_filter=issue_filter,
