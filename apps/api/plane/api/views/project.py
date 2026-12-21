@@ -447,7 +447,13 @@ class ProjectListLiteAPIEndpoint(BaseAPIView):
         if not include_archived:
             projects = projects.filter(archived_at__isnull=True)
 
-        projects = projects.order_by(
+        sort_order_query = ProjectMember.objects.filter(
+            member=request.user,
+            project_id=OuterRef("pk"),
+            workspace__slug=slug,
+            is_active=True,
+        ).values("sort_order")
+        projects = projects.annotate(sort_order=Subquery(sort_order_query)).order_by(
             sanitize_order_by(
                 request.GET.get("order_by", "-created_at"),
                 PROJECT_ORDER_BY_ALLOWLIST,

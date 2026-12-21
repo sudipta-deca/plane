@@ -414,3 +414,31 @@ class TestProjectV1LeadAssigneeMembership:
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         project.refresh_from_db()
         assert project.project_lead_id is None
+
+
+@pytest.mark.contract
+class TestProjectListLiteOrderBy:
+    """Contract tests for ``?order_by=`` on GET /api/v1/workspaces/{slug}/projects-lite/."""
+
+    def get_url(self, workspace_slug):
+        return f"/api/v1/workspaces/{workspace_slug}/projects-lite/"
+
+    def make_project(self, workspace, user, identifier, sort_order):
+        project = Project.objects.create(name=f"Project {identifier}", identifier=identifier, workspace=workspace)
+        ProjectMember.objects.create(project=project, member=user, role=20, sort_order=sort_order)
+        return project
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "order_by,expected",
+        [("sort_order", ["SA", "SB"]), ("-sort_order", ["SB", "SA"])],
+    )
+    def test_order_by_sort_order(self, api_key_client, workspace, create_user, order_by, expected):
+        self.make_project(workspace, create_user, "SB", sort_order=2000)
+        self.make_project(workspace, create_user, "SA", sort_order=1000)
+
+        response = api_key_client.get(self.get_url(workspace.slug), {"order_by": order_by})
+
+        assert response.status_code == status.HTTP_200_OK, f"Got {response.status_code}: {response.data!r}"
+        identifiers = [p["identifier"] for p in response.json()["results"]]
+        assert identifiers == expected
