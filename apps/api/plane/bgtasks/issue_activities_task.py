@@ -260,7 +260,7 @@ def track_target_date(
                 field="target_date",
                 project_id=project_id,
                 workspace_id=workspace_id,
-                comment="updated the target date to",
+                comment=f"updated the target date to {requested_data.get('target_date'):%b %d, %Y}",
                 epoch=epoch,
             )
         )
