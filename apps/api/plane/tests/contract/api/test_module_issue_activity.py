@@ -12,12 +12,13 @@ The view queued a single module.activity.created task with no work item and a
 returned, so the added work items never showed the module in their activity.
 """
 
+import json
 from unittest import mock
 
 import pytest
 from rest_framework import status
 
-from plane.bgtasks.issue_activities_task import issue_activity
+from plane.bgtasks.issue_activities_task import delete_module_issue_activity, issue_activity
 from plane.db.models import Issue, IssueActivity, Module, ModuleIssue, Project, ProjectMember
 
 
@@ -82,3 +83,38 @@ class TestModuleIssueActivity:
         calls = [call.kwargs for call in queued_activity.delay.call_args_list]
         assert sorted(call["issue_id"] for call in calls) == sorted(str(issue.id) for issue in issues)
         assert all(call["notification"] is True for call in calls)
+
+    @pytest.mark.django_db
+    def test_removed_work_item_records_the_module(self, api_key_client, module, issues, queued_activity):
+        _add_to_module(api_key_client, module, issues[:1])
+        issue = issues[0]
+
+        url = (
+            f"/api/v1/workspaces/{module.workspace.slug}/projects/{module.project_id}"
+            f"/modules/{module.id}/module-issues/{issue.id}/"
+        )
+        response = api_key_client.delete(url)
+
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+        activity = IssueActivity.objects.get(issue=issue, field="modules", verb="deleted")
+        assert activity.old_value == module.name
+        assert activity.old_identifier == module.id
+
+    @pytest.mark.django_db
+    def test_removal_without_current_instance_resolves_module_name(self, module, issues, create_user):
+        issue = issues[0]
+        activities = []
+
+        delete_module_issue_activity(
+            requested_data=json.dumps({"module_id": str(module.id), "issues": [str(issue.id)]}),
+            current_instance=None,
+            issue_id=str(issue.id),
+            project_id=str(module.project_id),
+            workspace_id=str(module.workspace_id),
+            actor_id=str(create_user.id),
+            issue_activities=activities,
+            epoch=0,
+        )
+
+        assert len(activities) == 1
+        assert activities[0].old_value == module.name

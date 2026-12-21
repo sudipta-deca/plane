@@ -940,7 +940,11 @@ def delete_module_issue_activity(
 ):
     requested_data = json.loads(requested_data) if requested_data is not None else None
     current_instance = json.loads(current_instance) if current_instance is not None else None
-    module_name = current_instance.get("module_name")
+    if current_instance is not None:
+        module_name = current_instance.get("module_name")
+    else:
+        module = Module.all_objects.filter(pk=(requested_data or {}).get("module_id"), project_id=project_id).first()
+        module_name = module.name if module is not None else ""
     current_issue = Issue.objects.filter(pk=issue_id, project_id=project_id).first()
     if issue_id is not None and current_issue is None:
         return
