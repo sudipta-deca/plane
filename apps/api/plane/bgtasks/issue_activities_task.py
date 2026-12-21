@@ -4,6 +4,7 @@
 
 # Python imports
 import json
+from datetime import date
 
 
 # Third Party imports
@@ -236,6 +237,15 @@ def track_state(
         )
 
 
+def format_activity_date(value):
+    if not value:
+        return None
+    try:
+        return f"{date.fromisoformat(str(value)[:10]):%b %d, %Y}"
+    except ValueError:
+        return None
+
+
 # Track changes in issue target date
 def track_target_date(
     requested_data,
@@ -248,6 +258,7 @@ def track_target_date(
     epoch,
 ):
     if current_instance.get("target_date") != requested_data.get("target_date"):
+        formatted_target_date = format_activity_date(requested_data.get("target_date"))
         issue_activities.append(
             IssueActivity(
                 issue_id=issue_id,
@@ -260,7 +271,11 @@ def track_target_date(
                 field="target_date",
                 project_id=project_id,
                 workspace_id=workspace_id,
-                comment=f"updated the target date to {requested_data.get('target_date'):%b %d, %Y}",
+                comment=(
+                    f"updated the target date to {formatted_target_date}"
+                    if formatted_target_date
+                    else "updated the target date to"
+                ),
                 epoch=epoch,
             )
         )
