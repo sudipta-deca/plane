@@ -4,7 +4,18 @@
 
 import pytest
 
-from plane.utils.issue_filters import filter_intake_status, filter_updated_at, issue_filters
+from datetime import timedelta
+
+from django.utils import timezone
+
+from plane.utils.issue_filters import (
+    filter_completed_at,
+    filter_intake_status,
+    filter_start_date,
+    filter_target_date,
+    filter_updated_at,
+    issue_filters,
+)
 
 
 @pytest.mark.unit
@@ -87,3 +98,28 @@ class TestFilterIntakeStatus:
     @pytest.mark.parametrize("method", ["POST", "PATCH"])
     def test_issue_filters_persists_intake_status(self, method):
         assert issue_filters({"intake_status": [1, 2]}, method) == {"issue_intake__status__in": [1, 2]}
+
+
+@pytest.mark.unit
+class TestRelativeDateFilterOffset:
+    @pytest.mark.parametrize(
+        "filter_func,key,lookup",
+        [
+            (filter_target_date, "target_date", "target_date__gte"),
+            (filter_start_date, "start_date", "start_date__gte"),
+            (filter_completed_at, "completed_at", "completed_at__date__gte"),
+        ],
+    )
+    def test_relative_date_without_offset_defaults_to_ago(self, filter_func, key, lookup):
+        issue_filter = {}
+        filter_func({key: "2_weeks;after"}, issue_filter, method="GET")
+        assert issue_filter == {lookup: timezone.now().date() - timedelta(weeks=2)}
+
+    def test_relative_date_with_fromnow_offset(self):
+        issue_filter = {}
+        filter_target_date({"target_date": "1_months;before;fromnow"}, issue_filter, method="GET")
+        assert issue_filter == {"target_date__lte": timezone.now().date() + timedelta(days=30)}
+
+    def test_issue_filters_with_relative_date_without_offset(self):
+        filters = issue_filters({"target_date": "2_weeks;after"}, "GET")
+        assert "target_date__gte" in filters

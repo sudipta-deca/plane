@@ -62,16 +62,15 @@ def date_filter(issue_filter, date_term, queries):
             if len(date_query) >= 2:
                 match = pattern.match(date_query[0])
                 if match:
-                    if len(date_query) >= 2:
-                        digit, term = date_query[0].split("_")
-                        string_date_filter(
-                            issue_filter=issue_filter,
-                            duration=int(digit),
-                            subsequent=date_query[1],
-                            term=term,
-                            date_filter=date_term,
-                            offset=date_query[2],
-                        )
+                    digit, term = date_query[0].split("_")
+                    string_date_filter(
+                        issue_filter=issue_filter,
+                        duration=int(digit),
+                        subsequent=date_query[1],
+                        term=term,
+                        date_filter=date_term,
+                        offset=date_query[2] if len(date_query) > 2 else None,
+                    )
                 else:
                     if "after" in date_query:
                         issue_filter[f"{date_term}__gte"] = date_query[0]
