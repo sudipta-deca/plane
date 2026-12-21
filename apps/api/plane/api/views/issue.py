@@ -288,6 +288,8 @@ class WorkspaceIssueAPIEndpoint(BaseAPIView):
         This endpoint provides workspace-level access to work items.
         """
         if issue_identifier and project_identifier:
+            if not (issue_identifier.isascii() and issue_identifier.isdigit()):
+                raise Issue.DoesNotExist()
             issue = Issue.issue_objects.annotate(
                 sub_issues_count=Issue.issue_objects.filter(parent=OuterRef("id"))
                 .order_by()
@@ -296,7 +298,7 @@ class WorkspaceIssueAPIEndpoint(BaseAPIView):
             ).get(
                 workspace__slug=slug,
                 project__identifier=project_identifier,
-                sequence_id=issue_identifier,
+                sequence_id=int(issue_identifier),
             )
             if guest_cannot_view_issue(request.user.id, issue, slug):
                 raise Issue.DoesNotExist()

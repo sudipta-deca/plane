@@ -118,6 +118,14 @@ class TestIssueByIdentifier:
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
     @pytest.mark.django_db
+    def test_non_numeric_identifier_on_work_items_route_returns_404(self, api_key_client, workspace, project, issue):
+        response = api_key_client.get(
+            f"/api/v1/workspaces/{workspace.slug}/work-items/{project.identifier}-37d446894bed/"
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    @pytest.mark.django_db
     def test_identifier_still_resolves(self, api_key_client, workspace, project, issue):
         response = api_key_client.get(
             f"/api/v1/workspaces/{workspace.slug}/issues/{project.identifier}-{issue.sequence_id}/"
